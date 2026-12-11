@@ -81,7 +81,14 @@ _DroidMediaBufferQueue::_DroidMediaBufferQueue(const char *name) :
   // Some devices require more than 2 buffers. Codec2 B-frames even more,
   // since they come out of order and gst-droid holds all the frames until the oldest one becomes available.
   // However, MAX_MAX_ACQUIRED_BUFFERS doesn't work either.
-  auto maxAcquiredBuffers = android::BufferQueue::NUM_BUFFER_SLOTS / 2;
+#if (ANDROID_MAJOR < 8)
+  // Legacy QCom HAL1 camera blobs size their preview buffer arrays for at
+  // most 24 buffers (QCameraMemory MM_CAMERA_MAX_NUM_FRAMES); 32 min
+  // undequeued buffers make the preview stream allocation fail.
+  int maxAcquiredBuffers = 4;
+#else
+  int maxAcquiredBuffers = android::BufferQueue::NUM_BUFFER_SLOTS / 2;
+#endif
   auto err = m_queue->setMaxAcquiredBufferCount(maxAcquiredBuffers);
   if (err != android::OK) {
       ALOGE("Failed to set %d maxAcquiredBufferCount, falling back to 4. Error 0x%x", maxAcquiredBuffers, -err);
